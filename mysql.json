@@ -1,0 +1,494 @@
+{
+  "name": "Consulta Banco de Dados MySQL",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "=A tabela dados_jm.fornecedores representa os fornecedores cadastrados no sistema.\nEla contém informações básicas de identificação, localização e início de contrato de cada fornecedor.\n\nSua estrutura é composta pelas seguintes colunas:\n\nid_fornecedor: campo do tipo inteiro (INT) que funciona como identificador único de cada fornecedor. É a chave primária da tabela e normalmente possui incremento automático (AUTO_INCREMENT).\n\nnome_fornecedor: campo de texto (VARCHAR(255)) que armazena o nome do fornecedor.\n\ncodigo_fornecedor: campo de texto (VARCHAR(50)) que guarda um código de identificação associado ao fornecedor — pode representar um código interno ou externo.\n\ncidade_fornecedor: campo de texto (VARCHAR(100)) que registra a cidade onde o fornecedor está localizado.\n\ndata_inicio_contrato: campo do tipo data (DATE) que indica a data de início do contrato com o fornecedor.\n\nEssa tabela serve como base para relacionamentos com outras entidades do sistema, como produtos, pedidos ou contratos, permitindo identificar quem fornece determinado item ou serviço e desde quando existe o vínculo contratual.\n\na coluna de data_inicio_contrato está no formato \"ano-mes-dia\"\n\na data/hora atual é {{$now}}\n\ngere apenas o comando sql ,sem nenhum caractere a mais, nem espaços, nem '\\n'"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        736,
+        -16
+      ],
+      "id": "db1b4887-d869-4d53-9699-67c3b52bf959",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {
+          "allowFileUploads": true,
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        -16
+      ],
+      "id": "3f0c1047-a1a5-4199-be87-6572b8b323a9",
+      "name": "When chat message received",
+      "webhookId": "7a2ffd71-fc8f-49ee-83d9-5b5013019fba"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        208
+      ],
+      "id": "df373e73-ea98-4e1c-98c6-c712954231a1",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "SVKe4ZtkLwHtGybN",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        928,
+        208
+      ],
+      "id": "237bf705-71ac-4f08-a26d-f21c541d44b9",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "{{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        1088,
+        -16
+      ],
+      "id": "86630b17-ea2b-4361-be20-7ae0d6a1bdd2",
+      "name": "SQL Query",
+      "credentials": {
+        "mySql": {
+          "id": "b3hMGo7ZYkKtcCKl",
+          "name": "Gradus Hackathon"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### Consulta usando NLP",
+        "height": 400,
+        "width": 912
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        384,
+        -64
+      ],
+      "typeVersion": 1,
+      "id": "81490893-2bf9-4b4d-8843-ea43b6f4817d",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "### Criando o banco de dados, a tabela e inserindo os dados",
+        "height": 400,
+        "width": 1200,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        384,
+        352
+      ],
+      "typeVersion": 1,
+      "id": "7773b292-2aac-43dc-9dc9-8f1a403312ca",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "CREATE DATABASE IF NOT EXISTS {{ $json.banco_de_dados }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        960,
+        432
+      ],
+      "id": "ff5cfd53-7efb-48f3-bc31-23571bf17171",
+      "name": "Criar Banco de Dados",
+      "credentials": {
+        "mySql": {
+          "id": "b3hMGo7ZYkKtcCKl",
+          "name": "Gradus Hackathon"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "CREATE TABLE IF NOT EXISTS {{ $('Define Nome Banco/Tabela').item.json.banco_de_dados }}.{{ $('Define Nome Banco/Tabela').item.json.tabela }} (\n    id_fornecedor INT PRIMARY KEY,\n    nome_fornecedor VARCHAR(255),\n    codigo_fornecedor VARCHAR(50),\n    cidade_fornecedor VARCHAR(100),\n    data_inicio_contrato DATE\n);",
+        "options": {
+          "detailedOutput": false
+        }
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        1184,
+        432
+      ],
+      "id": "4656e844-985b-4095-9ccd-9d9d23a7efda",
+      "name": "Criar Tabela no banco",
+      "credentials": {
+        "mySql": {
+          "id": "b3hMGo7ZYkKtcCKl",
+          "name": "Gradus Hackathon"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "table": {
+          "__rl": true,
+          "value": "=dados_jm.fornecedores",
+          "mode": "name"
+        },
+        "dataMode": "defineBelow",
+        "valuesToSend": {
+          "values": [
+            {
+              "column": "=id_fornecedor",
+              "value": "={{ $('Extrair os dados').item.json.id_forncedor }}"
+            },
+            {
+              "column": "=nome_fornecedor",
+              "value": "={{ $('Extrair os dados').item.json.nome_fornecedor }}"
+            },
+            {
+              "column": "=codigo_fornecedor",
+              "value": "={{ $('Extrair os dados').item.json.codigo_fornecedor }}"
+            },
+            {
+              "column": "=cidade_fornecedor",
+              "value": "={{ $('Extrair os dados').item.json.cidade_forncedor }}"
+            },
+            {
+              "column": "=data_inicio_contrato",
+              "value": "={{ $('Extrair os dados').item.json.data_inicio_contrato }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        960,
+        592
+      ],
+      "id": "5e36f450-e2ca-4e9f-90f2-588b62dff2cc",
+      "name": "Insere os dados",
+      "credentials": {
+        "mySql": {
+          "id": "b3hMGo7ZYkKtcCKl",
+          "name": "Gradus Hackathon"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        512,
+        432
+      ],
+      "id": "ad49ebd6-cee4-4c62-8884-1fc567c115b2",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3b1551e5-fc81-4e73-a35e-115a50007db3",
+              "name": "banco_de_dados",
+              "value": "dados_jm",
+              "type": "string"
+            },
+            {
+              "id": "f5f63200-0333-49fa-b60e-4c1ffd975964",
+              "name": "tabela",
+              "value": "fornecedores",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        736,
+        432
+      ],
+      "id": "2e98f7fc-600c-4940-bfcc-a91b79f42f9c",
+      "name": "Define Nome Banco/Tabela",
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "formTitle": "Inserir Dados Fornecedores",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Base de Fornecedores",
+              "fieldType": "file",
+              "multipleFiles": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        512,
+        592
+      ],
+      "id": "164d3489-4e7d-43a6-8ca1-8ed3a193d988",
+      "name": "Input Arquivo XLSX",
+      "webhookId": "3af9b7db-4e69-4fec-b2ab-11459da2235b"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "Base_de_Fornecedores",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        736,
+        592
+      ],
+      "id": "a7676015-45bb-48d5-9d08-88760aafdd3a",
+      "name": "Extrair os dados"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from dados_jm.fornecedores\nwhere year(data_inicio_contrato) = 2022",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        1184,
+        592
+      ],
+      "id": "4a26171a-8b63-48a8-ae42-84de0808133c",
+      "name": "Consultar os dados",
+      "credentials": {
+        "mySql": {
+          "id": "b3hMGo7ZYkKtcCKl",
+          "name": "Gradus Hackathon"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "USE dados_jm;\nSHOW TABLES;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        512,
+        832
+      ],
+      "id": "7d1b896b-7e37-4217-b9e2-425b337246b0",
+      "name": "Mostra tabelas de um banco",
+      "credentials": {
+        "mySql": {
+          "id": "b3hMGo7ZYkKtcCKl",
+          "name": "Gradus Hackathon"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SHOW DATABASES;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.5,
+      "position": [
+        736,
+        832
+      ],
+      "id": "7d40ef36-9e5d-4574-abf4-f88549a86f56",
+      "name": "Mostra os bancos de dados",
+      "credentials": {
+        "mySql": {
+          "id": "b3hMGo7ZYkKtcCKl",
+          "name": "Gradus Hackathon"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "SQL Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criar Banco de Dados": {
+      "main": [
+        [
+          {
+            "node": "Criar Tabela no banco",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criar Tabela no banco": {
+      "main": [
+        []
+      ]
+    },
+    "Insere os dados": {
+      "main": [
+        [
+          {
+            "node": "Consultar os dados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Define Nome Banco/Tabela",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Define Nome Banco/Tabela": {
+      "main": [
+        [
+          {
+            "node": "Criar Banco de Dados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Arquivo XLSX": {
+      "main": [
+        [
+          {
+            "node": "Extrair os dados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extrair os dados": {
+      "main": [
+        [
+          {
+            "node": "Insere os dados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1aef82eb-0547-4f2e-8495-115f069294ac",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "88791b89392ca1945f8ace61a72a00c8e6e10ef76ab3958be30e246d1673e739"
+  },
+  "id": "jkeS3zZ9aKPmRBbY",
+  "tags": []
+}

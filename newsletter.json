@@ -1,0 +1,331 @@
+{
+  "name": "Email Novidades PPR",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "27ad11f6-323b-4fa2-a008-b02a0d18cee3",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -432,
+        -112
+      ],
+      "id": "f7f235d9-f5e5-4047-837d-171cd3c2f65e",
+      "name": "Webhook",
+      "webhookId": "27ad11f6-323b-4fa2-a008-b02a0d18cee3"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "body.rows",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        -112
+      ],
+      "id": "e96b49da-fda9-41c4-ae18-86dd1f549515",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "toRecipients": "={{ $json.email }}",
+        "subject": "PPR | Atualizações",
+        "bodyContent": "={{ $('Gerar HTML Analytics').item.json.html }}",
+        "additionalFields": {
+          "bodyContentType": "html"
+        }
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        752,
+        -256
+      ],
+      "id": "cb691554-7638-45be-87d5-109302c080a6",
+      "name": "Send a message1",
+      "webhookId": "267c5f0d-306b-42a3-ae3c-0c2782b8feed",
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "qyb3HN51lZIepaxi",
+          "name": "Outlook Analytics"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toRecipients": "={{ $json.email }}",
+        "subject": "PPR | Atualizações",
+        "bodyContent": "={{ $('Gerar HTML Gradus Full').item.json.html }}",
+        "additionalFields": {
+          "bodyContentType": "html"
+        }
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        752,
+        0
+      ],
+      "id": "8bc32290-fc46-48fd-ad37-d108bf569a57",
+      "name": "Send a message",
+      "webhookId": "267c5f0d-306b-42a3-ae3c-0c2782b8feed",
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "qyb3HN51lZIepaxi",
+          "name": "Outlook Analytics"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7a104bb7-d030-495b-9749-e9ed82942e56",
+              "leftValue": "={{ $('Webhook').item.json.body.tipo_envio }}",
+              "rightValue": "test",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -64,
+        -112
+      ],
+      "id": "b1766e98-8928-4d05-818c-cc0de3cf60de",
+      "name": "teste/prod"
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "getRows",
+        "workbook": {
+          "__rl": true,
+          "value": "01TZTGESNRBSBH52KTGFA2VHJ7RYZIYQNG",
+          "mode": "list",
+          "cachedResultName": "Funcionarios",
+          "cachedResultUrl": "https://gradusconsultoria1-my.sharepoint.com/personal/joao_madeira_gradusconsultoria_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B7E820CB1-53E9-4131-AA9D-3F8E328C41A6%7D&file=Funcionarios.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{B9AEC51E-D90A-4136-9752-4B01B68E6A3A}",
+          "mode": "list",
+          "cachedResultName": "Teste",
+          "cachedResultUrl": "https://gradusconsultoria1-my.sharepoint.com/personal/joao_madeira_gradusconsultoria_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B7E820CB1-53E9-4131-AA9D-3F8E328C41A6%7D&file=Funcionarios.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1&activeCell=Teste!A1"
+        },
+        "table": {
+          "__rl": true,
+          "value": "{1AFBA20A-4C46-4521-B506-03CBE1155E63}",
+          "mode": "list",
+          "cachedResultName": "analytics",
+          "cachedResultUrl": "https://gradusconsultoria1-my.sharepoint.com/personal/joao_madeira_gradusconsultoria_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B7E820CB1-53E9-4131-AA9D-3F8E328C41A6%7D&file=Funcionarios.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1&activeCell=Teste!A1:C4"
+        },
+        "limit": 10,
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        -256
+      ],
+      "id": "587a963c-7598-40db-8937-119258761892",
+      "name": "Analytics",
+      "executeOnce": true,
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "fKtyAiQzkunzUGh8",
+          "name": "Excel JM"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "getRows",
+        "workbook": {
+          "__rl": true,
+          "value": "01TZTGESNRBSBH52KTGFA2VHJ7RYZIYQNG",
+          "mode": "list",
+          "cachedResultName": "Funcionarios",
+          "cachedResultUrl": "https://gradusconsultoria1-my.sharepoint.com/personal/joao_madeira_gradusconsultoria_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B7E820CB1-53E9-4131-AA9D-3F8E328C41A6%7D&file=Funcionarios.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1"
+        },
+        "worksheet": {
+          "__rl": true,
+          "value": "{90E2B790-B0B9-4EFB-9601-14EA98D96502}",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://gradusconsultoria1-my.sharepoint.com/personal/joao_madeira_gradusconsultoria_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B7E820CB1-53E9-4131-AA9D-3F8E328C41A6%7D&file=Funcionarios.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1&activeCell=Sheet1!A1"
+        },
+        "table": {
+          "__rl": true,
+          "value": "{D87EC52D-6D60-431F-A313-F3F99025F8A6}",
+          "mode": "list",
+          "cachedResultName": "funcionarios",
+          "cachedResultUrl": "https://gradusconsultoria1-my.sharepoint.com/personal/joao_madeira_gradusconsultoria_com_br/_layouts/15/Doc.aspx?sourcedoc=%7B7E820CB1-53E9-4131-AA9D-3F8E328C41A6%7D&file=Funcionarios.xlsx&action=default&mobileredirect=true&DefaultItemOpen=1&activeCell=Sheet1!A1:C44"
+        },
+        "limit": 500,
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        0
+      ],
+      "id": "142c00ae-6e3d-43b3-8b5b-4171a36b96a4",
+      "name": "Gradus Full",
+      "executeOnce": true,
+      "credentials": {
+        "microsoftExcelOAuth2Api": {
+          "id": "fKtyAiQzkunzUGh8",
+          "name": "Excel JM"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ========================= Helpers =========================\nconst escapeHtml = (s = '') =>\n  String(s)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&#39;');\n\nconst escapeAttr = (s = '') =>\n  String(s)\n    .replace(/&/g, '&amp;')\n    .replace(/\"/g, '&quot;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;');\n\n// Permite SOMENTE <em> e <br> — whitelist simples\nconst allowEmBr = (s = '') => {\n  let t = String(s);\n  // guarda tags permitidas\n  t = t\n    .replace(/<\\s*em\\s*>/gi, '[[EMO]]')\n    .replace(/<\\s*\\/\\s*em\\s*>/gi, '[[EMC]]')\n    .replace(/<\\s*br\\s*\\/?\\s*>/gi, '[[BR]]');\n\n  // escapa todo o restante\n  t = escapeHtml(t);\n\n  // devolve apenas as permitidas\n  return t\n    .replace(/\\[\\[EMO\\]\\]/g, '<em>')\n    .replace(/\\[\\[EMC\\]\\]/g, '</em>')\n    .replace(/\\[\\[BR\\]\\]/g, '<br>');\n};\n\n// ===================== Dados de novidades =====================\n// Se o node \"Split Out\" gera vários itens, pegue todos:\nconst novidadesArray = $items(\"Split Out\", 0, 0).map(i => i.json);\n\n// Monta um bloco identico ao template original\nconst makeSection = (row, index, arr) => {\n  const tipo = (row.tipo ?? '').trim();\n  const nome = (row.nome_ferramenta ?? '').trim();\n  const link = (row.link_ppr ?? '#').trim();\n  const subtitulo = (row.sub_titulo ?? '').trim();\n  const texto = (row.texto ?? '').trim();\n\n  return `\n    <div style=\"margin-bottom:22px;\">\n      <p style=\"margin:0 0 10px 0;\">\n        <strong style=\"color:#f05a28;\"><em>${escapeHtml(tipo)}!</em></strong>\n        <strong> <a href=\"${escapeAttr(link)}\" style=\"color:#111; text-decoration:underline;\">${escapeHtml(nome)}</a>: ${allowEmBr(subtitulo)}</strong>\n      </p>\n      ${allowEmBr(texto)\n        .split('<br>')\n        .map(p => p.trim() ? `<p style=\"margin:0 0 10px 0;\">${p}</p>` : '<p style=\"margin:0 0 10px 0;\"></p>')\n        .join('')}\n    </div>\n  `;\n};\n\nconst sections = novidadesArray.map(makeSection).join('\\n');\n\n// ================== Personalização por destinatário ==================\nconst output = items.map(item => {\n  const nome = item.json[\"Primeiro nome\"] || \"colega\";\n  const email = item.json[\"E-mail\"] || \"\";\n\n  const html = `<!DOCTYPE html>\n<html lang=\"pt-BR\" xmlns=\"http://www.w3.org/1999/xhtml\">\n<head>\n  <meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\n  <meta name=\"viewport\" content=\"width=device-width\" />\n  <title>Gradus Tech</title>\n  <link href=\"https://fonts.googleapis.com/css?family=Open+Sans:400,600,700\" rel=\"stylesheet\" />\n</head>\n<body style=\"margin:0; padding:0; background-color:#e9eff5;\">\n  <center style=\"width:100%; background-color:#e9eff5;\">\n    <table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" width=\"100%\" style=\"border-collapse:collapse;\">\n      <tr>\n        <td align=\"center\" style=\"padding:24px 12px;\">\n          <table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" width=\"700\" style=\"background-color:#ffffff; border-collapse:collapse;\">\n            <tr>\n              <td style=\"padding:0;\">\n                <img src=\"https://raw.githubusercontent.com/GradusAnalytics/analytics_resources/main/imagens/cabecalho_email.jpeg\"\n                     alt=\"Gradus analytics\" width=\"700\" height=\"auto\"\n                     style=\"display:block; width:100%; max-width:700px; height:auto; border:0; outline:none; text-decoration:none;\">\n              </td>\n            </tr>\n\n            <tr>\n              <td style=\"padding:24px 24px 8px 24px; font-family: 'Open Sans', Helvetica, Arial, sans-serif; color:#111; font-size:15px; line-height:24px;\">\n                <p style=\"margin:0 0 22px 0;\">Olá, ${escapeHtml(nome)}!</p>\n\n                <p style=\"margin:0 0 22px 0;\">Não deixe de conferir as novidades da <b>P</b>lataforma de <b>P</b>rototipagem <b>R</b>ápida!</p>\n\n${sections}\n\n                <p style=\"margin:0 0 10px 0;\">Teste, deixe seu <em>feedback</em> e sugira novas ferramentas!</p>\n                <p style=\"margin:0 0 22px 0;\">Se preferir, bata na porta de Analytics</p>\n              </td>\n            </tr>\n          </table>\n        </td>\n      </tr>\n    </table>\n  </center>\n</body>\n</html>`;\n\n  return { json: { email, nome, html } };\n});\n\nreturn output;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        -256
+      ],
+      "id": "9015d6d0-b72b-4475-be0b-6d6c1cbb888f",
+      "name": "Gerar HTML Analytics"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ========================= Helpers =========================\nconst escapeHtml = (s = '') =>\n  String(s)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&#39;');\n\nconst escapeAttr = (s = '') =>\n  String(s)\n    .replace(/&/g, '&amp;')\n    .replace(/\"/g, '&quot;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;');\n\n// Permite SOMENTE <em> e <br> — whitelist simples\nconst allowEmBr = (s = '') => {\n  let t = String(s);\n  // guarda tags permitidas\n  t = t\n    .replace(/<\\s*em\\s*>/gi, '[[EMO]]')\n    .replace(/<\\s*\\/\\s*em\\s*>/gi, '[[EMC]]')\n    .replace(/<\\s*br\\s*\\/?\\s*>/gi, '[[BR]]');\n\n  // escapa todo o restante\n  t = escapeHtml(t);\n\n  // devolve apenas as permitidas\n  return t\n    .replace(/\\[\\[EMO\\]\\]/g, '<em>')\n    .replace(/\\[\\[EMC\\]\\]/g, '</em>')\n    .replace(/\\[\\[BR\\]\\]/g, '<br>');\n};\n\n// ===================== Dados de novidades =====================\n// Se o node \"Split Out\" gera vários itens, pegue todos:\nconst novidadesArray = $items(\"Split Out\", 0, 0).map(i => i.json);\n\n// Monta um bloco identico ao template original\nconst makeSection = (row, index, arr) => {\n  const tipo = (row.tipo ?? '').trim();\n  const nome = (row.nome_ferramenta ?? '').trim();\n  const link = (row.link_ppr ?? '#').trim();\n  const subtitulo = (row.sub_titulo ?? '').trim();\n  const texto = (row.texto ?? '').trim();\n\n  // Define espaçamento final: 22px entre blocos, 10px entre parágrafos internos\n  const marginBottom = index === arr.length - 1 ? 0 : 22;\n\n  return `\n    <div style=\"margin-bottom:${marginBottom}px;\">\n      <p style=\"margin:0 0 10px 0;\">\n        <strong style=\"color:#f05a28;\"><em>${escapeHtml(tipo)}!</em></strong>\n        <strong> <a href=\"${escapeAttr(link)}\" style=\"color:#111; text-decoration:underline;\">${escapeHtml(nome)}</a>: ${allowEmBr(subtitulo)}</strong>\n      </p>\n      ${allowEmBr(texto)\n        .split('<br>')\n        .map(p => p.trim() ? `<p style=\"margin:0 0 10px 0;\">${p}</p>` : '<p style=\"margin:0 0 10px 0;\"></p>')\n        .join('')}\n    </div>\n  `;\n};\n\nconst sections = novidadesArray.map(makeSection).join('\\n');\n\n// ================== Personalização por destinatário ==================\nconst output = items.map(item => {\n  const nome = item.json[\"Primeiro nome\"] || \"colega\";\n  const email = item.json[\"E-mail\"] || \"\";\n\n  const html = `<!DOCTYPE html>\n<html lang=\"pt-BR\" xmlns=\"http://www.w3.org/1999/xhtml\">\n<head>\n  <meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\" />\n  <meta name=\"viewport\" content=\"width=device-width\" />\n  <title>Gradus Tech</title>\n  <link href=\"https://fonts.googleapis.com/css?family=Open+Sans:400,600,700\" rel=\"stylesheet\" />\n</head>\n<body style=\"margin:0; padding:0; background-color:#e9eff5;\">\n  <center style=\"width:100%; background-color:#e9eff5;\">\n    <table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" width=\"100%\" style=\"border-collapse:collapse;\">\n      <tr>\n        <td align=\"center\" style=\"padding:24px 12px;\">\n          <table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\" border=\"0\" width=\"700\" style=\"background-color:#ffffff; border-collapse:collapse;\">\n            <tr>\n              <td style=\"padding:0;\">\n                <img src=\"https://raw.githubusercontent.com/GradusAnalytics/analytics_resources/main/imagens/cabecalho_email.jpeg\"\n                     alt=\"Gradus analytics\" width=\"700\" height=\"auto\"\n                     style=\"display:block; width:100%; max-width:700px; height:auto; border:0; outline:none; text-decoration:none;\">\n              </td>\n            </tr>\n\n            <tr>\n              <td style=\"padding:24px 24px 8px 24px; font-family: 'Open Sans', Helvetica, Arial, sans-serif; color:#111; font-size:15px; line-height:24px;\">\n                <p style=\"margin:0 0 22px 0;\">Olá, ${escapeHtml(nome)}!</p>\n\n                <p style=\"margin:0 0 22px 0;\">Não deixe de conferir as novidades da <b>P</b>lataforma de <b>P</b>rototipagem <b>R</b>ápida!</p>\n\n${sections}\n\n                <p style=\"margin:0 0 10px 0;\">Teste, deixe seu <em>feedback</em> e sugira novas ferramentas!</p>\n                <p style=\"margin:0 0 22px 0;\">Se preferir, bata na porta de Analytics</p>\n              </td>\n            </tr>\n          </table>\n        </td>\n      </tr>\n    </table>\n  </center>\n</body>\n</html>`;\n\n  return { json: { email, nome, html } };\n});\n\nreturn output;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        0
+      ],
+      "id": "53a04e00-2188-4ea0-ad17-d7092c598167",
+      "name": "Gerar HTML Gradus Full"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "teste/prod",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "teste/prod": {
+      "main": [
+        [
+          {
+            "node": "Analytics",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gradus Full",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analytics": {
+      "main": [
+        [
+          {
+            "node": "Gerar HTML Analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gradus Full": {
+      "main": [
+        [
+          {
+            "node": "Gerar HTML Gradus Full",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gerar HTML Analytics": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gerar HTML Gradus Full": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d05d96bd-55a7-4584-a6ac-a530c0bf4fb0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "88791b89392ca1945f8ace61a72a00c8e6e10ef76ab3958be30e246d1673e739"
+  },
+  "id": "wopkqn1T7gRznyF8",
+  "tags": []
+}

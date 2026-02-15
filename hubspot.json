@@ -1,0 +1,1176 @@
+{
+  "name": "Teste Hubspot JM",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/tickets/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "200"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"createdate\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{ $json.data_ini }}\"\n        },\n        {\n          \"propertyName\": \"createdate\",\n          \"operator\": \"LTE\",\n          \"value\": \"{{ $json.data_fim }}\"\n        },\n        {\n          \"propertyName\": \"hubspot_owner_id\",\n          \"operator\": \"IN\",\n          \"values\": [\"123456\", \"789012\", \"345678\"]\n        }\n      ]\n    }\n  ],\n  \"properties\": [\"subject\", \"content\", \"produto\", \"processo\", \"etapa\", \"createdate\", \"hubspot_owner_id\"],\n  \"limit\": 200,\n  \"sorts\": [\n    { \"propertyName\": \"createdate\", \"direction\": \"ASCENDING\" }\n  ]\n}",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "body",
+                    "name": "after",
+                    "value": "={{ $response.body?.paging?.next?.after ?? undefined }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{!$response.body?.paging?.next?.after}}",
+              "requestInterval": 2000
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2960,
+        880
+      ],
+      "id": "8d580734-e27f-4d2d-8f4c-b1bdf02d9b54",
+      "name": "Get Tickets",
+      "credentials": {
+        "hubspotOAuth2Api": {
+          "id": "rdPTpb7Vfi0Y29rW",
+          "name": "HubSpot Tech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1dfcaddf-09e2-4b7a-9bc3-78a80be6fab5",
+              "name": "data_ini",
+              "value": "={{new Date($('Separa Responsáveis').item.json.data_inicio  + 'T00:00:00Z').toISOString().replace('.000Z', 'Z')}}",
+              "type": "string"
+            },
+            {
+              "id": "08106de9-6b10-400e-ac24-7242ef4ba1ed",
+              "name": "data_fim",
+              "value": "={{new Date($('Separa Responsáveis').item.json.data_fim  + 'T23:59:59Z').toISOString().replace('.000Z', 'Z')}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2736,
+        880
+      ],
+      "id": "039a1d2c-ca16-4109-8150-582c60bb35bb",
+      "name": "Datas"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        3184,
+        880
+      ],
+      "id": "48546abb-5df8-4e23-9f9d-79856a5c87e4",
+      "name": "Split Out1"
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        3408,
+        880
+      ],
+      "id": "7f26f18a-e847-43f1-ad8a-87aae8b1e4c8",
+      "name": "JSON"
+    },
+    {
+      "parameters": {
+        "toRecipients": "joao.madeira@gradusconsultoria.com.br",
+        "subject": "Tickets Tech",
+        "bodyContent": "=Olá, segue em anexo um arquivo JSON com os tickets recebidos pela tech entre os dias {{ $('On form submission').item.json['Data Início'] }} e {{ $('On form submission').item.json['Data Fim'] }}",
+        "additionalFields": {
+          "attachments": {
+            "attachments": [
+              {
+                "binaryPropertyName": "data"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        3632,
+        880
+      ],
+      "id": "0a34ece2-a84f-4901-87f3-7ae899b6b282",
+      "name": "Send a message",
+      "webhookId": "da204603-d4cb-4b4f-867a-dc7d1b655856",
+      "credentials": {
+        "microsoftOutlookOAuth2Api": {
+          "id": "qyb3HN51lZIepaxi",
+          "name": "Outlook Analytics"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        864
+      ],
+      "id": "bd511883-8266-47f1-90dc-d34cf3c79d35",
+      "name": "When chat message received",
+      "webhookId": "5d5e01e4-5930-444e-abed-55b544b988fe"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.chatInput }}",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "responsavel",
+              "description": "Nome do responsável pelos chamados. Quando identificar mais de uma pessoa, separe com \";\""
+            },
+            {
+              "name": "data_inicio",
+              "description": "Data inicial da busca por chamados, no formato yyyy-mm-dd"
+            },
+            {
+              "name": "data_fim",
+              "description": "Data final da busca por chamados, no formato yyyy-mm-dd"
+            }
+          ]
+        },
+        "options": {
+          "systemPromptTemplate": "=Você é capaz de extrair dados estruturados de mensagens do usuário. Um comportamento obrigatório é o de se você não encontrar a informação de um dos campos no texto do usuário, não preencher com nada\n\nSe o usuário fizer alguma requisição como \"gostaria dos tickets dos últimos 7 dias\", tenha em mente que hoje é {{ $today }}, logo faça as contas e preencha os campos de data com as datas inicial e final corretas, no formato 'yyyy-mm-dd'"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1136,
+        864
+      ],
+      "id": "0c70ed70-8d02-4c35-ac93-bd92aa8f135b",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1104,
+        1088
+      ],
+      "id": "ff27fa2a-cbe9-44f2-baaf-f5f1a1273210",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "SVKe4ZtkLwHtGybN",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "btq3tzbADWZRX4Fi",
+          "mode": "list",
+          "cachedResultName": "Responsáveis Chamados Hubspot",
+          "cachedResultUrl": "/projects/CqDB4JqFxs5pCS6s/datatables/btq3tzbADWZRX4Fi"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "Nome",
+              "condition": "ilike",
+              "keyValue": "={{ $json.message.content }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2512,
+        736
+      ],
+      "id": "dbfab8ca-ccd9-4f65-b7bd-7a126be23ca2",
+      "name": "Get row(s)"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const j = item.json || {};\n  // Se o nó anterior colocou tudo dentro de \"output\", usa ele; senão, usa a raiz\n  const src = j.output && typeof j.output === 'object' ? j.output : j;\n\n  // pega o texto bruto dos responsáveis\n  const raw = (src.responsavel ?? \"\").toString();\n\n  // divide por ; ou ,  -> array\n  const responsaveis = raw\n    ? raw.split(/[;,]/).map(s => s.trim()).filter(Boolean)\n    : [];\n\n  return {\n    json: {\n      // opcional: \"achata\" o conteúdo de output para a raiz\n      ...src,\n      responsaveis,\n      temFiltroResponsavel: responsaveis.length > 0\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        864
+      ],
+      "id": "70ec99f1-c9e2-44f3-b787-0ce405b20a60",
+      "name": "Separa Responsáveis"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "responsaveis",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1952,
+        736
+      ],
+      "id": "58265be2-7249-47af-9b40-5302fc9b2424",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Torne a escrita do nome a seguir conforme um padrão de acentuação de nomes no Brasil. Ex: \"Joao\" -> \"João\"\n\nNome a ser alterado: {{ $json.responsaveis }}\n\nDevolva APENAS O NOME CORRETO"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        2160,
+        736
+      ],
+      "id": "27fca0c5-9c98-4c27-a038-6d99aac2331c",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "SVKe4ZtkLwHtGybN",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fcae3d5f-4124-42c1-a88d-32ee72944ff7",
+              "leftValue": "={{ $json.temFiltroResponsavel }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1712,
+        864
+      ],
+      "id": "c708c15c-11ee-459a-8258-2473a420d1a4",
+      "name": "Filtro Responsável"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/tickets/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "200"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"createdate\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{ $json.data_ini }}\"\n        },\n        {\n          \"propertyName\": \"createdate\",\n          \"operator\": \"LTE\",\n          \"value\": \"{{ $json.data_fim }}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\"subject\", \"produto\", \"processo\", \"etapa\", \"createdate\", \"hubspot_owner_id\"],\n  \"limit\": 200,\n  \"sorts\": [\n    { \"propertyName\": \"createdate\", \"direction\": \"ASCENDING\" }\n  ]\n}",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "body",
+                    "name": "after",
+                    "value": "={{ $response.body?.paging?.next?.after ?? undefined }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{!$response.body?.paging?.next?.after}}",
+              "requestInterval": 2000
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        1344
+      ],
+      "id": "aeed2637-a49a-4630-b09a-c476f96bf27d",
+      "name": "Get Tickets2",
+      "credentials": {
+        "hubspotOAuth2Api": {
+          "id": "rdPTpb7Vfi0Y29rW",
+          "name": "HubSpot Tech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1dfcaddf-09e2-4b7a-9bc3-78a80be6fab5",
+              "name": "data_ini",
+              "value": "={{new Date('2024-10-01'  + 'T00:00:00Z').toISOString().replace('.000Z', 'Z')}}",
+              "type": "string"
+            },
+            {
+              "id": "08106de9-6b10-400e-ac24-7242ef4ba1ed",
+              "name": "data_fim",
+              "value": "={{ new Date(new Date().toISOString().split('T')[0] + 'T23:59:59Z').toISOString().replace('.000Z', 'Z') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        1344
+      ],
+      "id": "92ff7003-7818-4feb-85cc-f8803c043163",
+      "name": "Datas1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        1344
+      ],
+      "id": "575d00bb-a88b-48f6-b160-06fd55a398ac",
+      "name": "Split Out2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        896,
+        1344
+      ],
+      "id": "94789218-0104-4627-b6cd-39ad92ac4be3",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "btq3tzbADWZRX4Fi",
+          "mode": "list",
+          "cachedResultName": "Responsáveis Chamados Hubspot",
+          "cachedResultUrl": "/projects/CqDB4JqFxs5pCS6s/datatables/btq3tzbADWZRX4Fi"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "Owner_Id",
+              "keyValue": "={{ $json.properties.hubspot_owner_id }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1808,
+        1472
+      ],
+      "id": "b0767cc1-a5d4-46a7-96ee-ebffba0ae2c5",
+      "name": "Get row(s)1"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "properties.hubspot_owner_id",
+              "field2": "Owner_Id"
+            }
+          ]
+        },
+        "joinMode": "enrichInput1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2256,
+        1360
+      ],
+      "id": "db6e144d-09fc-4503-b781-d1161e4b98a3",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "Nome",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        2032,
+        1472
+      ],
+      "id": "cbadb286-05a5-4dc4-b099-5d0d49613a2b",
+      "name": "Remove Duplicates"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "countUnique",
+              "field": "properties.hs_object_id"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "Nome",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        2432,
+        1520
+      ],
+      "id": "d0d6036c-a149-4399-9d97-13efeddff660",
+      "name": "Summarize"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        2720,
+        1360
+      ],
+      "id": "fe7439fc-3935-4e51-be7e-9fadcb28cff8",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "content": "## Fluxo Linguagem Natural -> Tickets",
+        "height": 512,
+        "width": 3008
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        832,
+        704
+      ],
+      "typeVersion": 1,
+      "id": "cdf0f1ec-f593-4177-8a5e-f30f117bf6d3",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Fluxo Gera Arquivo com Tickets e Insere/Atualiza na Data Table",
+        "height": 464,
+        "width": 2128,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        832,
+        1248
+      ],
+      "typeVersion": 1,
+      "id": "14357c9b-3572-4640-b116-e2419d01e9f5",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "acbe8b18-9018-40bd-bc3a-5c927248d2d9",
+              "name": "Id do Ticket",
+              "value": "={{ $json.properties.hs_object_id }}",
+              "type": "string"
+            },
+            {
+              "id": "ca970d14-6ae1-435d-80b2-6f4a3cf5c604",
+              "name": "Data de Criação",
+              "value": "={{($json.properties.createdate) }}",
+              "type": "string"
+            },
+            {
+              "id": "eb09301d-d2ad-438b-8e73-5d6fff885a5e",
+              "name": "Etapa",
+              "value": "={{ $json.properties.etapa }}",
+              "type": "string"
+            },
+            {
+              "id": "b8acdc53-fc40-4626-9640-ccb5bc1970d4",
+              "name": "Processo",
+              "value": "={{ $json.properties.processo }}",
+              "type": "string"
+            },
+            {
+              "id": "948c2574-8def-4f62-ba3f-a711cafd57ac",
+              "name": "Produto",
+              "value": "={{ $json.properties.produto }}",
+              "type": "string"
+            },
+            {
+              "id": "190f8321-f0d1-4467-a686-990407954b4f",
+              "name": "Assunto",
+              "value": "={{ $json.properties.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "7e288634-efdf-4a20-995c-9e9d896cbea8",
+              "name": "URL",
+              "value": "={{ $json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "c7700265-910a-411e-a53d-b0af64153e29",
+              "name": "Id Responsável",
+              "value": "={{ $json.properties.hubspot_owner_id }}",
+              "type": "string"
+            },
+            {
+              "id": "353b1c2b-e52b-469a-acf8-0d1f41f54f0f",
+              "name": "Nome Responsável",
+              "value": "={{ $json.Nome }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2448,
+        1360
+      ],
+      "id": "f994e8bc-939c-461c-a623-a56d341e5fcf",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "content": "## Requisição Original\n\n{\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"createdate\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{ $json.data_ini }}\"\n        },\n        {\n          \"propertyName\": \"createdate\",\n          \"operator\": \"LTE\",\n          \"value\": \"{{ $json.data_fim }}\"\n        },\n        {\n          \"propertyName\": \"hubspot_owner_id\",\n          \"operator\": \"IN\",\n          \"values\": [\"1865280864\", \"1550849388\", \"1192822185\"]\n        }\n      ]\n    }\n  ],\n  \"properties\": [\"subject\", \"produto\", \"processo\", \"etapa\", \"createdate\", \"hubspot_owner_id\"],\n  \"limit\": 200,\n  \"sorts\": [\n    { \"propertyName\": \"createdate\", \"direction\": \"ASCENDING\" }\n  ]\n}",
+        "height": 640,
+        "width": 672,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2992,
+        1248
+      ],
+      "typeVersion": 1,
+      "id": "fbd0d1db-e7c7-4efb-9cb5-6dbedfb3f956",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yHxJuB6JtDIbfT4t",
+          "mode": "list",
+          "cachedResultName": "Teste Tickets JM",
+          "cachedResultUrl": "/projects/CqDB4JqFxs5pCS6s/datatables/yHxJuB6JtDIbfT4t"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id_ticket",
+              "keyValue": "={{ $json['Id do Ticket'] }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_ticket": "={{ $json['Id do Ticket'] }}",
+            "data_criacao": "={{ $json['Data de Criação'] }}",
+            "etapa": "={{ $json.Etapa }}",
+            "processo": "={{ $json.Processo }}",
+            "produto": "={{ $json.Produto }}",
+            "assunto": "={{ $json.Assunto }}",
+            "url_ticket_hubspot": "={{ $json.URL }}",
+            "id_responsavel": "={{ $json['Id Responsável'] }}",
+            "nome_responsavel": "={{ $json['Nome Responsável'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "id_ticket",
+              "displayName": "id_ticket",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data_criacao",
+              "displayName": "data_criacao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "etapa",
+              "displayName": "etapa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "processo",
+              "displayName": "processo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "produto",
+              "displayName": "produto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "assunto",
+              "displayName": "assunto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "url_ticket_hubspot",
+              "displayName": "url_ticket_hubspot",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "id_responsavel",
+              "displayName": "id_responsavel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "nome_responsavel",
+              "displayName": "nome_responsavel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2720,
+        1552
+      ],
+      "id": "8ee6aae4-d3d1-4b8e-b750-a9f8ef117525",
+      "name": "Upsert row(s)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/tickets/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "limit",
+              "value": "200"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"filterGroups\": [\n    {\n      \"filters\": [\n        {\n          \"propertyName\": \"createdate\",\n          \"operator\": \"GTE\",\n          \"value\": \"{{ $json.data_ini }}\"\n        },\n        {\n          \"propertyName\": \"createdate\",\n          \"operator\": \"LTE\",\n          \"value\": \"{{ $json.data_fim }}\"\n        }\n      ]\n    }\n  ],\n  \"properties\": [\n    \"chamado_nivel_2\",\n    \"closed_date\",\n    \"content\",\n    \"created_by\",\n    \"createdate\",\n    \"etapa\",\n    \"first_agent_reply_date\",\n    \"hora_antes_do_tickets\",\n    \"horas_de_atendimento_n2\",\n    \"horas_em_atendimento\",\n    \"hs_added_to_waitlist_at\",\n    \"hs_all_accessible_team_ids\",\n    \"hs_all_assigned_business_unit_ids\",\n    \"hs_all_associated_contact_companies\",\n    \"hs_all_associated_contact_emails\",\n    \"hs_all_associated_contact_firstnames\",\n    \"hs_all_associated_contact_lastnames\",\n    \"hs_all_associated_contact_mobilephones\",\n    \"hs_all_associated_contact_phones\",\n    \"hs_all_conversation_mentions\",\n    \"hs_all_owner_ids\",\n    \"hs_all_team_ids\",\n    \"hs_applied_sla_rule_config_at\",\n    \"hs_applied_sla_rule_config_id\",\n    \"hs_applied_sla_schedule_at\",\n    \"hs_applied_sla_schedule_id\",\n    \"hs_assignment_method\",\n    \"hs_auto_generated_from_thread_id\",\n    \"hs_conversations_originating_message_id\",\n    \"hs_copied_from_ticket\",\n    \"hs_created_by_user_id\",\n    \"hs_createdate\",\n    \"hs_customer_agent_ticket_status\",\n    \"hs_date_entered_1\",\n    \"hs_date_exited_1\",\n    \"hs_email_subject\",\n    \"hs_feedback_last_ces_rating\",\n    \"hs_feedback_last_survey_date\",\n    \"hs_first_agent_message_sent_at\",\n    \"hs_first_assignee_type\",\n    \"hs_help_desk_onboarding_ticket\",\n    \"hs_in_helpdesk\",\n    \"hs_in_waitlist\",\n    \"hs_inbox_id\",\n    \"hs_is_closed_in_time_to_first_response_sla_count\",\n    \"hs_is_latest_message_failed\",\n    \"hs_is_one_touch_ticket\",\n    \"hs_last_closed_date\",\n    \"hs_last_email_activity\",\n    \"hs_last_message_received_at\",\n    \"hs_lastactivitydate\",\n    \"hs_lastcontacted\",\n    \"hs_lastmodifieddate\",\n    \"hs_most_relevant_sla_status\",\n    \"hs_nextactivitydate\",\n    \"hs_notes_last_activity\",\n    \"hs_num_associated_companies\",\n    \"hs_num_associated_conversations\",\n    \"hs_object_id\",\n    \"hs_object_source\",\n    \"hs_originating_channel_instance_id\",\n    \"hs_originating_generic_channel_id\",\n    \"hs_outbound_ticket\",\n    \"hs_pipeline\",\n    \"hs_pipeline_stage\",\n    \"hs_primary_company\",\n    \"hs_primary_company_name\",\n    \"hs_read_only\",\n    \"hs_resolution\",\n    \"hs_sales_email_last_replied\",\n    \"hs_seen_by_agent_ids\",\n    \"hs_sla_operating_hours\",\n    \"hs_sla_pause_status\",\n    \"hs_source_url\",\n    \"hs_tag_ids\",\n    \"hs_ticket_category\",\n    \"hs_ticket_id\",\n    \"hs_ticket_language_ai_tag\",\n    \"hs_ticket_priority\",\n    \"hs_time_to_close_sla_status\",\n    \"hs_time_to_first_response_sla_status\",\n    \"hs_unique_creation_key\",\n    \"hs_user_ids_of_all_owners\",\n    \"hs_v2_cumulative_time_in_1\",\n    \"hs_v2_date_entered_1\",\n    \"hs_v2_date_exited_1\",\n    \"hs_waitlist_routing_targets\",\n    \"hs_waitlist_sort_value\",\n    \"hs_was_imported\",\n    \"hubspot_owner_id\",\n    \"hubspot_team_id\",\n    \"last_engagement_date\",\n    \"last_reply_date\",\n    \"natureza\",\n    \"natureza_do_chamado\",\n    \"notes_last_contacted\",\n    \"notes_last_updated\",\n    \"notes_next_activity_date\",\n    \"nps_follow_up_answer\",\n    \"nps_follow_up_question_version\",\n    \"nps_score\",\n    \"num_contacted_notes\",\n    \"num_notes\",\n    \"processo\",\n    \"produto\",\n    \"source_ref\",\n    \"source_thread_id\",\n    \"source_type\",\n    \"subject\",\n    \"tags\",\n    \"time_to_close\",\n    \"time_to_first_agent_reply\"\n  ],\n  \"limit\": 200,\n  \"sorts\": [\n    {\n      \"propertyName\": \"createdate\",\n      \"direction\": \"ASCENDING\"\n    }\n  ]\n}\n",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "body",
+                    "name": "after",
+                    "value": "={{ $response.body?.paging?.next?.after ?? undefined }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{!$response.body?.paging?.next?.after}}",
+              "requestInterval": 2000
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        1536
+      ],
+      "id": "dad92377-b280-4130-b8eb-f2d280de5a6a",
+      "name": "Get Tickets3",
+      "credentials": {
+        "hubspotOAuth2Api": {
+          "id": "rdPTpb7Vfi0Y29rW",
+          "name": "HubSpot Tech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        1536
+      ],
+      "id": "66e43e7e-f934-4201-b233-b562a3635999",
+      "name": "Split Out3"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        896,
+        1536
+      ],
+      "id": "c99861f0-facb-44aa-a260-a255e56a210e",
+      "name": "WhatsApp Trigger",
+      "webhookId": "5e5f9571-669d-4b84-9936-d39092dc88ab",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "zVHdV8kIyfMFuD8b",
+          "name": "WhatsApp OAuth Homologação"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get Tickets": {
+      "main": [
+        [
+          {
+            "node": "Split Out1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datas": {
+      "main": [
+        [
+          {
+            "node": "Get Tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out1": {
+      "main": [
+        [
+          {
+            "node": "JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Separa Responsáveis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)": {
+      "main": [
+        [
+          {
+            "node": "Datas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separa Responsáveis": {
+      "main": [
+        [
+          {
+            "node": "Filtro Responsável",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro Responsável": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Datas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Tickets2": {
+      "main": [
+        [
+          {
+            "node": "Split Out2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datas1": {
+      "main": [
+        [
+          {
+            "node": "Get Tickets2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Tickets3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Datas1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out2": {
+      "main": [
+        [
+          {
+            "node": "Get row(s)1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s)1": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Summarize",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upsert row(s)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Tickets3": {
+      "main": [
+        [
+          {
+            "node": "Split Out3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Datas1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d1c049cf-9fc4-471e-9a97-f9f1cc5801ab",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "88791b89392ca1945f8ace61a72a00c8e6e10ef76ab3958be30e246d1673e739"
+  },
+  "id": "5eWRTqABTXFKIJnU",
+  "tags": []
+}

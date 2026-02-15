@@ -1,0 +1,478 @@
+{
+  "name": "PPR-Fuzzy Clustering",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "// n8n Code Node — Gera exec_id + prepara upload para S3 (inputs de formulário)\n\n// === Funções auxiliares ===\nfunction generateUUID() {\n  return \"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\".replace(/[xy]/g, c => {\n    const r = (Math.random() * 16) | 0;\n    const v = c === \"x\" ? r : (r & 0x3) | 0x8;\n    return v.toString(16);\n  });\n}\n\nfunction sanitizeSegment(s = \"\") {\n  return String(s).trim().replace(/[^\\w.\\-\\/]/g, \"_\");\n}\n\n// === Config estática ===\nconst BUCKET = \"bucket-ppr\";\nconst BASE_PREFIX = \"tools/fuzzy_clustering\";\n\n// === Exec ID único por execução ===\nconst execId = generateUUID();\nconst inputItems = $input.all();\n\nconst out = [];\n\nfor (const it of inputItems) {\n  const binaries = it.binary || {};\n  const binProps = Object.keys(binaries);\n\n  const folderKey = `${BASE_PREFIX}/${execId}/inputs`;\n  const folderPath = `${BUCKET}/${folderKey}`;\n\n  // Nenhum binário recebido → erro explicativo\n  if (binProps.length === 0) {\n    out.push({\n      json: {\n        error: \"Nenhum arquivo binário encontrado. Verifique se o formulário está com 'Download files' ativado e o Binary Property configurado (ex.: excel_file).\",\n        exec_id: execId,\n        folderKey,\n        folderPath\n      }\n    });\n    continue;\n  }\n\n  // Para cada binário recebido\n  for (const prop of binProps) {\n    const bin = binaries[prop];\n    const fileName = sanitizeSegment(bin.fileName || prop);\n    const fileType = bin.mimeType || \"application/octet-stream\";\n\n    const objectKey = `${folderKey}/${fileName}`;\n    const s3Key = `${BUCKET}/${objectKey}`;\n\n    out.push({\n      json: {\n        exec_id: execId,\n        fileName,\n        fileType,\n        objectKey,        // use isto no S3 Upload (File Name/File Path)\n        s3Key,            // com bucket (para log)\n        folderKey,\n        folderPath,\n        _binaryProperty: prop\n      },\n      binary: { [prop]: bin }\n    });\n  }\n}\n\nreturn out;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1456,
+        192
+      ],
+      "id": "957ea47d-db91-4705-9978-a3c576a33d5a",
+      "name": "Gera exec_id (UUID)"
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "bucket-ppr",
+        "fileName": "={{$json.s3Key.replace(/^bucket-ppr\\//,'')}}",
+        "binaryPropertyName": "={{ $json._binaryProperty }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.awsS3",
+      "typeVersion": 2,
+      "position": [
+        -1232,
+        192
+      ],
+      "id": "1d1180a0-d451-4a45-880f-038db1e7bf94",
+      "name": "Upload a file",
+      "credentials": {
+        "aws": {
+          "id": "oiEn2ECQSiRieYd0",
+          "name": "AWS Gradus"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.outputs[0].arquivo }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        112,
+        192
+      ],
+      "id": "eada69a9-c9ca-4636-91f4-0397346943ad",
+      "name": "Resposta"
+    },
+    {
+      "parameters": {
+        "url": "=https://pprdev.gradusanalytics.com.br/ferramentas/api/exec/{{ $json.execution_id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Token 65336ea7-7507-46d0-942e-36f7849b336c"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -336,
+        128
+      ],
+      "id": "54ed5a19-83e5-4b1c-a87a-aa4d026bf5c3",
+      "name": "Verifica Exec"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d247988a-41ef-48fc-9a6c-98b1f0907793",
+                    "leftValue": "={{ Number(Math.floor((Date.now() - new Date(String($('Início').item.json.inicio).trim())) / 1000)) }}",
+                    "rightValue": 1200,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gt"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "timeout"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "error",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "8e2af624-01fd-4070-b9b3-e2208167b8da"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Falha"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ec482942-22e8-4f5e-9da5-e78cae3c82ba",
+                    "leftValue": "={{ $json.outputs[0].arquivo }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "empty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Processando"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c0fba5b4-0437-479e-be05-595fac73e332",
+                    "leftValue": "={{ $json.outputs[0].arquivo }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Sucesso"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        -112,
+        160
+      ],
+      "id": "8b89d896-ba54-41b0-bdf5-eb53793dc916",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "outputFieldName": "inicio",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dateTime",
+      "typeVersion": 2,
+      "position": [
+        -1008,
+        192
+      ],
+      "id": "2cd369d5-321b-4dfe-9aec-b08015a95170",
+      "name": "Início"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "36840497-8d49-481d-a70d-d546d2ff2912",
+              "name": "threshold",
+              "value": "={{ $json.threshold }}",
+              "type": "string"
+            },
+            {
+              "id": "cb717938-b75b-49ed-899e-cdffbb850a5a",
+              "name": "file",
+              "value": "file",
+              "type": "binary"
+            },
+            {
+              "id": "5726a7e9-b327-4362-b66e-ab673ffadf93",
+              "name": "column_name",
+              "value": "={{ $json.column_name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1680,
+        192
+      ],
+      "id": "637967ff-fa3e-47d6-ab19-02dd491a9341",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -560,
+        192
+      ],
+      "id": "b833bcde-e267-480f-91bc-632bf600ee38",
+      "name": "Wait",
+      "webhookId": "2511d907-ad72-4184-8376-196270c41616"
+    },
+    {
+      "parameters": {
+        "errorMessage": "TIMEOUT ERROR"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        112,
+        384
+      ],
+      "id": "f4f6da0e-3a8f-476c-abc2-b6e4bb658110",
+      "name": "TIMEOUT"
+    },
+    {
+      "parameters": {
+        "errorMessage": "ERRO NA EXECUÇÃO"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        112,
+        0
+      ],
+      "id": "858b4970-7f54-4e6a-9a9a-707894fb6d70",
+      "name": "ERRO EXECUÇÃO"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "threshold",
+              "type": "number"
+            },
+            {
+              "name": "file",
+              "type": "object"
+            },
+            {
+              "name": "column_name"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1904,
+        192
+      ],
+      "id": "f43696b4-ab7e-4c3d-b772-2a38ef66653c",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://pprdev.gradusanalytics.com.br/ferramentas/api/exec/",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"auth_token\": \"65336ea7-7507-46d0-942e-36f7849b336c\",\n  \"ferramenta\": \"fuzzy_clustering\",\n  \"execution_id\": \"{{ $('Gera exec_id (UUID)').item.json.exec_id }}\",\n  \"inputs\": {\n    \"threshold\": \"{{ $('Edit Fields').item.json.threshold }}\",\n    \"column_name\": \"{{ $('Edit Fields').item.json.column_name }}\"\n  },\n  \"files\": {\n    \"file\": \"{{ $('Gera exec_id (UUID)').item.json.objectKey }}\"\n  }\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -784,
+        192
+      ],
+      "id": "8c70500c-8142-4e57-8c4f-dcefb21ab58a",
+      "name": "Chama Fuzzy"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gera exec_id (UUID)": {
+      "main": [
+        [
+          {
+            "node": "Upload a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload a file": {
+      "main": [
+        [
+          {
+            "node": "Início",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica Exec": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "TIMEOUT",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ERRO EXECUÇÃO",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Início": {
+      "main": [
+        [
+          {
+            "node": "Chama Fuzzy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Gera exec_id (UUID)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Verifica Exec",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chama Fuzzy": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "any",
+    "availableInMCP": false
+  },
+  "versionId": "d490a646-bdde-4a18-a775-dddaa15169ce",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "88791b89392ca1945f8ace61a72a00c8e6e10ef76ab3958be30e246d1673e739"
+  },
+  "id": "vvWmkCxYL1Ka0BBq",
+  "tags": []
+}
